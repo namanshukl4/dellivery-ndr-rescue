@@ -35,6 +35,24 @@ The Node.js service serves the customer chat and operations console. SQLite hold
 - The agent uses local rules and templates. Customer text is not sent to an external model. Timeline entries contain event labels and action names rather than message content. The database still contains conversation text and TMS credentials, so restrict access and protect storage.
 - The agent does not promise refunds or discounts. The operations API requires a bearer token when `OPS_TOKEN` is set. Customer chat links use unguessable IDs and should be treated as private.
 
+## Data model
+
+| Table | Purpose and key relationships |
+| --- | --- |
+| `tenants` | Stores the TMS API key under a hash-derived tenant ID. |
+| `conversations` | One row per tenant and NDR ID. Holds AWB, brand, reason, state, status, takeover and timestamps. The tenant and NDR pair is unique. |
+| `messages` | Ordered customer, agent and operator messages linked to a conversation. |
+| `timeline` | Timestamped event labels and action details linked to a conversation. |
+| `intents` | Pending, completed or failed TMS writes with payload, retry time and stable idempotency key. A conversation and action pair is unique. |
+| `optouts` | Tenant and hashed customer identifier used to suppress further contact. |
+
+## Design trade-offs
+
+- Local intent rules make the pilot predictable and keep customer text out of external model prompts. Unrecognized phrasing can require human takeover. Broader language coverage needs more evaluation.
+- SQLite keeps state and write intents in one transaction without a separate service. The current rate gate and conversation locks are process-local, so a multi-instance deployment needs shared coordination and a shared durable store.
+- Polling recovers missed webhooks at the cost of TMS requests. The rate gate reserves capacity for foreground requests, and the webhook path can reduce contact delay.
+- A stable idempotency key prevents duplicate writes when a response is lost, provided the TMS honors that key. A lost local database also loses pending intents and conversation history.
+
 ## Metrics and boundaries
 
 The console reports contacts, replies, confirmed rescue actions, resolution time and estimated cost per rescue. Potential freight avoided uses the brief's ₹150–₹200 per RTO and assumes each confirmed rescue action prevents a return. A scheduled re-attempt or pending prepaid change does not establish successful delivery. Actual savings and RTO reduction require final TMS outcomes and a comparable baseline.
