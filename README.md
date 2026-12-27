@@ -1,25 +1,32 @@
 # Dellivery NDR Rescue
 
-[Open Dellivery NDR Rescue](https://dellivery-ndr-rescue-ejzm.onrender.com)
+A delivery recovery desk that handles failed-delivery conversations in English, Hindi, Hinglish and Tamil. Customers confirm a new slot, address correction, prepaid request or return, and the workflow records the outcome in the TMS.
 
-I built this workflow to help the delivery desk resolve failed delivery attempts through a customer chat and record confirmed changes in the TMS.
+**Live demo:** [Open Dellivery NDR Rescue](https://dellivery-ndr-rescue-ejzm.onrender.com)
 
-## Access
+Enter the OPS token supplied privately with the submission to access the desk.
 
-Open the live product and enter the operations token when prompted. The token is configured as `OPS_TOKEN` while submitting the project on INDIAAI OPEN website.
+## Run locally
 
-## Architecture
+Requires Node.js 24 or later.
 
-```mermaid
-flowchart LR
-  TMS["Dellivery TMS"] -->|"NDR feed / webhook"| App["Node.js orchestrator"]
-  App --> Conversation["Conversation service"]
-  Conversation <-->|"Messages and confirmation"| Chat["Customer web chat"]
-  Conversation -->|"Validated action"| Outbox["SQLite write intent"]
-  Outbox -->|"Idempotent write-back"| TMS
-  App <--> DB["SQLite conversations and timeline"]
-  Outbox <--> DB
-  Desk["Operations console"] <--> App
+```sh
+npm start
 ```
 
-The workflow supports delivery re-attempts, address corrections, prepaid requests and confirmed returns. Pincodes are checked before address updates, and STOP prevents further contact. The desk can take over a conversation and review its timeline.
+Open `http://localhost:3000`. To poll the TMS, set `TMS_API_KEY` to a sandbox key before starting. Create a key with `POST https://d2fx6o52qv8n2b.cloudfront.net/v1/sandbox/tenants`. Set `OPS_TOKEN` to protect the desk and `ENABLE_EVAL=true` to enable the evaluation hooks. Keep keys out of Git.
+
+## Verify
+
+```sh
+npm test
+npm run eval:live
+```
+
+The live evaluation creates a separate sandbox tenant and test shipments, then checks the deployed hooks and TMS outcomes. Set `APP_URL` to test another deployment. The hooks are `POST /api/eval/conversations` and `POST /api/eval/conversations/{id}/messages`.
+
+## Design and deployment
+
+- [Architecture](ARCHITECTURE.md) explains the components, data flow, retries, safety and metrics.
+- [Discovery](docs/discovery.md) covers the workflow, scope and pilot targets.
+- `render.yaml` deploys the Docker service on Render. Configure `TMS_API_KEY` and `OPS_TOKEN` in the service environment. The free instance can sleep and its local database can reset on redeploy. `render-persistent.yaml` provides an optional paid persistent disk configuration.
