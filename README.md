@@ -6,7 +6,7 @@ I built this workflow to help the delivery desk resolve failed delivery attempts
 
 ## Access
 
-Open the live product and enter the operations token when prompted. The token is configured as `OPS_TOKEN` in the Render service environment.
+Open the live product and enter the operations token when prompted. The token is configured as `OPS_TOKEN` while submitting the project on INDIAAI OPEN website.
 
 ## Architecture
 
