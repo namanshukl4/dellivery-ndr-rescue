@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: dellivery-ndr-rescue
+    runtime: docker
+    plan: 0.5c-512mb
+    healthCheckPath: /health
+    disk:
+      name: rescue-data
+      mountPath: /app/data
+      sizeGB: 1
+    envVars:
+      - key: TMS_API_KEY
+        sync: false
+      - key: OPS_TOKEN
+        generateValue: true
+      - key: NODE_ENV
+        value: production
+      - key: HOST
+        value: 0.0.0.0
+      - key: DB_PATH
+        value: /app/data/rescue.sqlite
+      - key: ENABLE_EVAL
+        value: "true"

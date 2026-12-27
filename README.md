@@ -1,72 +1,60 @@
 # Dellivery NDR Rescue
 
-A single-process Node.js 24 pilot with a WhatsApp-style customer chat, multilingual conversation agent, durable TMS write-back and a live operations desk.
+A multilingual delivery rescue pilot with a WhatsApp-style chat, TMS write-back and an operations desk.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  TMS["Dellivery TMS"] -->|"Poll NDR feed / webhook"| App["Node.js orchestrator"]
+  App --> Agent["Multilingual conversation agent"]
+  Agent <-->|"Messages and confirmation"| Chat["Customer web chat"]
+  Agent -->|"Validated action"| Outbox["SQLite write intent"]
+  Outbox -->|"Idempotent write-back"| TMS
+  App <--> DB["SQLite conversations and timeline"]
+  Outbox <--> DB
+  Desk["Ops console"] <--> App
+```
+
+The agent runs locally using multilingual intent extraction. TMS requests use rate limiting, retries and persistent idempotency keys. Pincodes are checked before address updates. STOP suppresses further contact. See [discovery](docs/discovery.md) for scope and measures.
 
 ## Run locally
 
-1. Install Node.js 24 or later.
-2. Create a sandbox tenant with `POST /v1/sandbox/tenants` on the [TMS](https://d2fx6o52qv8n2b.cloudfront.net/). Set its key in `TMS_API_KEY`.
-3. Run `npm start` and open [the desk](http://127.0.0.1:3000/).
-4. Polling starts immediately. Select a shipment and use **Customer chat** to open its local customer channel. Use **Take over** to reply or apply a transport action.
+Install Node.js 24, then run these PowerShell commands from the repository folder.
 
-No package installation is needed. The app uses built-in SQLite, which Node 24 marks experimental. In development only, an ignored `.sandbox-secret.json` containing the tenant response can supply the key.
-
-## Configuration
-
-| Variable | Purpose |
-| --- | --- |
-| `TMS_API_KEY` | Tenant bearer key for polling and webhook reconciliation |
-| `PORT`, `HOST` | Listen address, defaults to 3000 and 127.0.0.1 |
-| `DB_PATH` | SQLite path, defaults to `data/rescue.sqlite` |
-| `NODE_ENV=production` | Requires an operations token |
-| `OPS_TOKEN` | Bearer token for desk APIs |
-| `WEBHOOK_SECRET` | Enables webhook endpoint with matching `X-Webhook-Secret` header |
-| `ENABLE_EVAL=true` | Enables the two exact evaluation hooks |
-| `BRAND_CONFIG_PATH` | Optional JSON brand configuration file |
-| `CONTACT_COST_INR`, `WRITE_COST_INR` | Estimated unit costs, defaults to ₹1 and ₹2 |
-
-Example brand configuration
-
-```json
-{
-  "Wakefit": {
-    "language": "hinglish",
-    "languages": ["en", "hi", "hinglish", "ta"],
-    "tone": "formal",
-    "allowedActions": ["reattempt", "address_update", "prepaid", "rto"]
-  }
-}
+```powershell
+$tenant = Invoke-RestMethod -Method Post -Uri "https://d2fx6o52qv8n2b.cloudfront.net/v1/sandbox/tenants" -ContentType "application/json" -Body '{"name":"Rescue Demo"}'
+$env:TMS_API_KEY = $tenant.api_key
+$env:ENABLE_EVAL = "true"
+npm start
 ```
 
-Supported language codes are `en`, `hi`, `hinglish` and `ta`. The customer’s preferred language takes precedence over the brand default. The agent detects script and common Roman Hindi in replies.
+Open [localhost:3000](http://localhost:3000). Select a shipment and choose **Customer chat**. The initial poll can take a few minutes. Use **Take over** for operator replies and transport actions.
 
-## API and workflow
+## Deploy on Render
 
-The app polls the TMS every five minutes, follows `next_page` and uses a per-key sliding rate gate capped at 28 requests/minute. Transient errors and 429 responses receive bounded backoff with Retry-After support. A write intent is stored before the request, and its stable key survives retries and restarts. Pending writes are retried by the maintenance job. Permanent rejections go to the desk.
+The included [render.yaml](render.yaml) provisions one Docker web service with a persistent disk. **This uses paid Render resources.** Review pricing before deploying.
 
-The webhook route is `POST /api/webhooks/ndr` with `{"awb":"…"}`. It re-reads the NDR using the configured tenant. Polling remains active to cover dropped notifications.
+1. Sign in at [Render](https://dashboard.render.com/).
+2. Select **New → Blueprint**, connect this GitHub repository and choose `main`.
+3. Enter a sandbox `TMS_API_KEY` when prompted. Create a tenant using the command above if needed. Render generates `OPS_TOKEN` for desk access.
+4. Review the paid plan and disk, then select **Deploy Blueprint**.
+5. Open the service URL after deployment. Enter `OPS_TOKEN` when the desk prompts for it. Find it under the service’s **Environment** settings.
 
-The evaluation routes are available only with `ENABLE_EVAL=true`.
-
-- `POST /api/eval/conversations` accepts `{"awb","tms_api_key"}` and returns `{"conversation_id","messages":[{"text"}]}`.
-- `POST /api/eval/conversations/{id}/messages` accepts `{"text"}` and returns `{"messages":[{"text"}]}` after processing and any immediate write-back attempt.
-
-The customer channel is a local web simulation. A production messaging provider would deliver the stored outbound messages and authenticate inbound callbacks. The local agent uses deterministic multilingual intent extraction and confirmation, with no external LLM calls.
+The Blueprint enables evaluation hooks for the sandbox demo. Set `ENABLE_EVAL=false` in the Blueprint before deploying a non-test instance. Keep all keys out of GitHub.
 
 ## Verification
 
-`npm test` runs unit and HTTP tests, including a lost successful write response, rate limiting, pagination, language handling, opt-out, takeover and reminders.
+```powershell
+npm test
+npm run eval
+```
 
-Download and extract the [pilot pack](https://d2ufls9ug2ki79.cloudfront.net/uploaded/1797841775583-dellivery_pack_v1.1.zip) into `pilot/`, then run `npm run eval`. An alternate JSONL path can be passed after `--`. The harness reports action and field accuracy on all 300 samples using a fixed Wednesday for date interpretation. It evaluates the local parser with syntactic pincode validation. Live serviceability is covered by the workflow.
+The eval command requires the [pilot pack](https://d2ufls9ug2ki79.cloudfront.net/uploaded/1797841775583-dellivery_pack_v1.1.zip) extracted into `pilot/`. `npm run smoke` creates and resolves one fresh sandbox shipment using `TMS_API_KEY`.
 
-`npm run smoke` creates and resolves one fresh sandbox shipment using the configured key, then reads its TMS status. It changes only that new sandbox shipment.
+With `ENABLE_EVAL=true`, the test routes are
 
-## Deployment
+- `POST /api/eval/conversations` with `{"awb","tms_api_key"}`
+- `POST /api/eval/conversations/{id}/messages` with `{"text"}`
 
-Run one instance with a persistent, access-controlled volume for `DB_PATH`. Set `NODE_ENV=production`, a strong `OPS_TOKEN`, `TMS_API_KEY`, and `HOST=0.0.0.0` behind TLS. Enable eval only on a dedicated test deployment. The included Dockerfile runs as a non-root user.
-
-The database contains customer chat content, address proposals and tenant credentials. Restrict and encrypt the volume, manage backups and retention, and keep access tokens in a secret manager. Timeline entries contain only event labels and action names. No request bodies or customer PII are logged. Chat links are unguessable capability URLs and should be treated as confidential. Production delivery needs authenticated customer sessions, a real messaging adapter and a shared durable rate limiter if scaled beyond one process.
-
-## Metrics
-
-Rescue rate counts confirmed re-attempt, address or prepaid actions divided by contacted conversations. It is a leading indicator, not proof of delivery. Cost per rescue uses configured unit costs. Actual RTO and re-attempt success require later TMS delivery outcomes. See [discovery](docs/discovery.md) for pilot targets.
+The customer channel is a web simulation. Real WhatsApp delivery and authenticated customer sessions require a messaging provider integration. The SQLite volume contains private chat data and tenant credentials, so restrict access and manage backups.
