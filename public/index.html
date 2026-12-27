@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dellivery · NDR Rescue</title><link rel="stylesheet" href="/style.css"></head>
+<body>
+<header class="top"><div class="brandmark">D</div><div><strong>Dellivery</strong><span class="divider">/</span><span>Rescue desk</span></div><div class="live"><i></i> Live workspace</div></header>
+<main class="shell">
+  <section class="intro"><div><div class="eyebrow">LAST-MILE OPERATIONS</div><h1>NDR rescue desk</h1><p>Monitor delivery conversations and manage exceptions.</p></div><button id="refresh" class="secondary">↻ Refresh</button></section>
+  <section class="metrics" id="metrics" aria-label="Performance metrics"></section>
+  <section class="workspace">
+    <div class="queue"><div class="panel-head"><div><h2>Shipment queue</h2><p id="count">Loading shipments</p></div></div>
+      <div class="filters"><input id="search" placeholder="Search AWB or reason" aria-label="Search shipments">
+      <div class="filter-row"><select id="status" aria-label="Filter status"><option value="">All statuses</option><option value="open">Open</option><option value="writing">Writing</option><option value="resolved">Resolved</option><option value="needs_review">Needs review</option><option value="closed">Closed</option><option value="opted_out">Opted out</option></select>
+      <select id="brand" aria-label="Filter brand"><option value="">All brands</option></select></div></div>
+      <div id="list" class="list"></div><div class="pagination"><button id="prev" class="secondary">Previous</button><span id="page"></span><button id="next" class="secondary">Next</button></div>
+    </div>
+    <div class="detail"><div id="empty" class="empty"><div class="empty-icon">↗</div><h2>Conversation details</h2><p>Select a shipment to view its chat and timeline.</p></div>
+      <div id="detailContent" hidden><div class="detail-head"><div><div class="eyebrow">SHIPMENT</div><h2 id="awb"></h2><p id="brandDetail"></p></div><span id="detailStatus" class="badge"></span></div>
+      <div class="actions"><button id="takeover">Take over</button><a id="chatLink" class="secondary button" target="_blank" rel="noopener">Customer chat ↗</a></div>
+      <div class="tabs"><button id="chatTab" class="tab active">Conversation</button><button id="timelineTab" class="tab">Timeline</button></div>
+      <div id="messages" class="messages"></div><div id="timeline" class="timeline" hidden></div>
+      <form id="replyForm" hidden><input id="reply" placeholder="Write an operator reply" maxlength="2000" required><button>Send</button></form>
+      <form id="actionForm" class="action-form" hidden>
+        <label>Transport action<select id="actionType"><option value="reattempt">Re-attempt</option><option value="address_update">Update address</option><option value="prepaid">Switch to prepaid</option><option value="rto">Confirm RTO</option></select></label>
+        <div id="slotFields" class="fields"><label>Date<input id="actionDate" type="date"></label><label>Slot<select id="actionSlot"><option>morning</option><option>afternoon</option><option>evening</option></select></label></div>
+        <div id="addressFields" class="fields" hidden><label>Address<input id="actionLine"></label><label>Landmark<input id="actionLandmark"></label><label>City<input id="actionCity"></label><label>Pincode<input id="actionPin" inputmode="numeric" maxlength="6"></label></div>
+        <button>Apply confirmed action</button>
+      </form></div>
+    </div>
+  </section><p id="error" role="alert"></p>
+</main><script src="/app.js" defer></script>
+</body></html>

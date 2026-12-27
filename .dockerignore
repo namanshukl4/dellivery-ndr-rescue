@@ -1,0 +1,7 @@
+.git
+.env
+.sandbox-secret.json
+pilot
+*.zip
+data
+*.sqlite*
