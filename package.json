@@ -8,6 +8,7 @@
     "start": "node src/server.js",
     "test": "node --test test/*.test.js",
     "eval": "node scripts/evaluate.js",
-    "smoke": "node scripts/smoke.js"
+    "smoke": "node scripts/smoke.js",
+    "eval:live": "node scripts/live-eval.js"
   }
 }

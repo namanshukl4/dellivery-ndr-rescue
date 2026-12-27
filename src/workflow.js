@@ -16,7 +16,12 @@ export class Workflow {
   start(key, event) {
     const tenant = this.store.tenant(key);
     const existing = this.store.byNdr(tenant, event.ndr_id);
-    if (existing) return existing;
+    if (existing) {
+      const attempted = Date.parse(event.attempted_at);
+      if (existing.attempted_at == null && Number.isFinite(attempted))
+        this.store.db.prepare('UPDATE conversations SET attempted_at=? WHERE id=?').run(attempted, existing.id);
+      return existing;
+    }
     const config = this.brands[event.brand] || {};
     const preferred = event.customer?.preferred_language || config.language || 'en';
     const supported = config.languages || ['en','hi','hinglish','ta'];

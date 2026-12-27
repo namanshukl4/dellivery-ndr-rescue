@@ -17,7 +17,7 @@ export class Store {
         ndr TEXT NOT NULL, brand TEXT NOT NULL, reason TEXT NOT NULL, person TEXT NOT NULL,
         state TEXT NOT NULL, status TEXT NOT NULL, takeover INTEGER NOT NULL DEFAULT 0,
         created INTEGER NOT NULL, updated INTEGER NOT NULL, last_customer INTEGER,
-        reminder_sent INTEGER NOT NULL DEFAULT 0, UNIQUE(tenant, ndr)
+        reminder_sent INTEGER NOT NULL DEFAULT 0, attempted_at INTEGER, UNIQUE(tenant, ndr)
       );
       CREATE INDEX IF NOT EXISTS conv_awb ON conversations(tenant,awb);
       CREATE TABLE IF NOT EXISTS messages (
@@ -38,6 +38,8 @@ export class Store {
         UNIQUE(conv,action)
       );
     `);
+    if (!this.db.prepare('PRAGMA table_info(conversations)').all().some(c => c.name === 'attempted_at'))
+      this.db.exec('ALTER TABLE conversations ADD COLUMN attempted_at INTEGER');
   }
   tenant(key) {
     const id = hash(key);
@@ -67,8 +69,10 @@ export class Store {
   create(tenant, event, state) {
     const id = randomUUID(), now = Date.now();
     const person = hash(tenant + ':' + (event.customer?.phone || event.awb));
-    this.db.prepare('INSERT INTO conversations(id,tenant,awb,ndr,brand,reason,person,state,status,created,updated) VALUES (?,?,?,?,?,?,?,?,?,?,?)')
-      .run(id, tenant, event.awb, event.ndr_id, event.brand || 'Unknown', event.reason_code, person, JSON.stringify(state), 'open', now, now);
+    const attempted = Date.parse(event.attempted_at);
+    this.db.prepare('INSERT INTO conversations(id,tenant,awb,ndr,brand,reason,person,state,status,created,updated,attempted_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)')
+      .run(id, tenant, event.awb, event.ndr_id, event.brand || 'Unknown', event.reason_code, person, JSON.stringify(state), 'open', now, now,
+        Number.isFinite(attempted) ? attempted : null);
     return this.get(id);
   }
   save(id, state, status) {

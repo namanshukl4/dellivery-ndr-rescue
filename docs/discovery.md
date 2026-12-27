@@ -19,6 +19,8 @@ For the four-week pilot, target RTO below 24% of pilot shipments, re-attempt suc
 
 The console reports contacted, resolved, confirmed rescue actions, their share of contacts, median time from contact to confirmed write, and estimated cost per rescue. A confirmed action is a leading indicator. Join final TMS delivery and RTO outcomes to measure actual rescue and re-attempt success. Compare against a matched baseline by brand and reason. Finance should validate contact and write unit costs.
 
+The impact panel also reports the share of timestamped NDRs contacted within 30 minutes, customer reply rate and language mix. Potential freight avoided applies the brief's ₹150–200 range to confirmed rescue actions. This is a scenario estimate that assumes each action prevents an RTO. It does not measure realized savings. Prepaid requests may still await payment.
+
 ## Scope and risks
 
 The five-day build covers the sandbox, local WhatsApp-style channel, desk console and audit trail. Production WhatsApp delivery, courier dispatch, payment processing and voice calls remain outside the pilot. No refunds, discounts or free-delivery promises are permitted.

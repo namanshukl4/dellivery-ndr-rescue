@@ -31,6 +31,21 @@ function metrics(m) {
     const card = el('div',undefined,'metric');
     card.append(el('label',name),el('b',value),el('small',sub)); return card;
   }));
+  const i = m.insights;
+  if (!i) return;
+  const percent = n => n === null ? '—' : n + '%';
+  const rupees = n => '₹' + Number(n).toLocaleString('en-IN');
+  $('freight').textContent = rupees(i.potentialFreightMin) + '–' + rupees(i.potentialFreightMax);
+  $('contactSla').textContent = percent(i.within30Percent);
+  $('contactTiming').textContent = i.latencySamples
+    ? 'Median ' + i.medianContactMinutes + ' min · ' + i.latencySamples + ' timestamped contacts'
+    : 'No valid attempt timestamps yet';
+  $('responseRate').textContent = percent(i.responsePercent);
+  $('languageMix').textContent = i.replied + ' customers replied · ' + Object.entries(i.languages)
+    .map(([key,count]) => ({en:'EN',hi:'HI',hinglish:'Hinglish',ta:'Tamil'}[key]) + ' ' + count).join(' · ');
+  const o = i.outcomes;
+  $('outcomeMix').textContent = 'TMS-confirmed outcomes · ' + o.reattempt + ' re-attempts · ' +
+    o.address_update + ' address updates · ' + o.prepaid + ' prepaid requests · ' + o.rto + ' returns';
 }
 async function queue() {
   const params = new URLSearchParams({ page, q:$('search').value, status:$('status').value, brand:$('brand').value });

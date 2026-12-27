@@ -5,6 +5,7 @@ import { pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';
 import { Store } from './store.js';
 import { Workflow } from './workflow.js';
+import { calculateMetrics } from './metrics.js';
 
 const root = new URL('../public/', import.meta.url);
 const assets = { '/': ['index.html','text/html'], '/app.js': ['app.js','text/javascript'],
@@ -96,16 +97,7 @@ export function createApp({ store = new Store(process.env.DB_PATH || 'data/rescu
         if (opsToken && !safeEqual(req.headers.authorization, 'Bearer ' + opsToken))
           return send(res, 401, { error: 'Unauthorized' });
         if (method === 'GET' && path === '/api/ops/metrics') {
-          const rows = store.db.prepare('SELECT * FROM conversations').all();
-          const intents = store.db.prepare("SELECT * FROM intents WHERE status='done'").all();
-          const rescued = new Set(intents.filter(i => ['reattempt','address_update','prepaid'].includes(i.action)).map(i => i.conv)).size;
-          const resolved = rows.filter(r => r.status === 'resolved').length;
-          const durations = rows.filter(r => r.status === 'resolved').map(r => (r.updated-r.created)/60000).sort((a,b) => a-b);
-          const median = durations.length ? (durations[Math.floor((durations.length-1)/2)] + durations[Math.floor(durations.length/2)])/2 : null;
-          const contacted = store.db.prepare("SELECT COUNT(DISTINCT conv) AS n FROM timeline WHERE kind='contacted'").get().n;
-          const cost = contacted * Number(process.env.CONTACT_COST_INR || 1) + intents.length * Number(process.env.WRITE_COST_INR || 2);
-          return send(res, 200, { contacted, resolved, rescued, rescuePercent: contacted ? Math.round(100*rescued/contacted) : 0,
-            medianMinutes: median === null ? null : Math.round(median), estimatedCostPerRescue: rescued ? +(cost/rescued).toFixed(2) : null });
+          return send(res, 200, calculateMetrics(store));
         }
         if (method === 'GET' && path === '/api/ops/conversations') {
           const status = url.searchParams.get('status') || '', brand = url.searchParams.get('brand') || '';
