@@ -33,12 +33,12 @@ Open [localhost:3000](http://localhost:3000). Select a shipment and choose **Cus
 
 ## Deploy on Render
 
-The included [render.yaml](render.yaml) provisions one Docker web service with a persistent disk. **This uses paid Render resources.** Review pricing before deploying.
+The included [render.yaml](render.yaml) provisions a free Docker demo. Free services can sleep and lose SQLite data on redeploy or restart. For persistent storage, select `render-persistent.yaml` as the Blueprint path instead. That configuration uses a paid instance and disk.
 
 1. Sign in at [Render](https://dashboard.render.com/).
 2. Select **New → Blueprint**, connect this GitHub repository and choose `main`.
 3. Enter a sandbox `TMS_API_KEY` when prompted. Create a tenant using the command above if needed. Render generates `OPS_TOKEN` for desk access.
-4. Review the paid plan and disk, then select **Deploy Blueprint**.
+4. Review the plan, then select **Deploy Blueprint**.
 5. Open the service URL after deployment. Enter `OPS_TOKEN` when the desk prompts for it. Find it under the service’s **Environment** settings.
 
 The Blueprint enables evaluation hooks for the sandbox demo. Set `ENABLE_EVAL=false` in the Blueprint before deploying a non-test instance. Keep all keys out of GitHub.
