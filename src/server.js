@@ -1,6 +1,8 @@
 import { createServer } from 'node:http';
 import { readFileSync, existsSync } from 'node:fs';
 import { timingSafeEqual } from 'node:crypto';
+import { pathToFileURL } from 'node:url';
+import { resolve } from 'node:path';
 import { Store } from './store.js';
 import { Workflow } from './workflow.js';
 
@@ -169,7 +171,7 @@ export function createApp({ store = new Store(process.env.DB_PATH || 'data/rescu
   function stopJobs() { for (const timer of timers) clearInterval(timer); }
   return { server, store, workflow, startJobs, stopJobs };
 }
-if (process.argv[1] && import.meta.url === new URL('file:///' + process.argv[1].replaceAll('\\','/')).href) {
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   const app = createApp();
   const port = Number(process.env.PORT || 3000);
   app.server.listen(port, process.env.HOST || '127.0.0.1', () => {
