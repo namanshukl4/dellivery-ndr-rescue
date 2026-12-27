@@ -94,6 +94,19 @@ function dayFrom(text) {
   return null;
 }
 const yes = /^(?:yes|yep|yeah|ok(?:ay)?|sure|confirm(?:ed)?|correct|go ahead|theek|thik|kar do|haan(?:ji)?|ha[nm]|sahi|हाँ|हां|जी|ठीक|ஆம்|ஆமாம்|சரி)(?:[\s,.!।]*(?:yes|correct|please|sahi|hai|haan|kar do|karo|जी|सही|है|ठीक|சரி|ஆம்|ஆமாம்|confirm))*[.!।,\s]*$/iu;
+const no = /^(?:no|nope|nah|nahi|nahin|nhi|नहीं|नही|नको|இல்லை|வேண்டாம்)(?:[\s,.!।]*(?:thanks|thank you|ji|जी|சரி))*[.!।,\s]*$/iu;
+const confirmationHelp = {
+  en: 'Reply Yes to confirm, or No to change it.',
+  hi: 'पुष्टि के लिए हाँ और बदलने के लिए नहीं कहें।',
+  hinglish: 'Confirm karne ke liye Haan, badalne ke liye Nahi boliye.',
+  ta: 'உறுதிப்படுத்த ஆம் என்றும் மாற்ற இல்லை என்றும் சொல்லுங்கள்.'
+};
+const changePrompt = {
+  en: 'No change was made. What would you like to change?',
+  hi: 'कोई बदलाव नहीं किया गया। आप क्या बदलना चाहेंगे?',
+  hinglish: 'Theek hai, koi change nahi kiya. Aap kya badalna chahenge?',
+  ta: 'மாற்றம் செய்யவில்லை. எதை மாற்ற விரும்புகிறீர்கள்?'
+};
 const stop = /^\s*(?:stop|unsubscribe|opt[ -]?out)(?:\s+please)?[.!,\s]*$|\b(?:stop (?:messaging|texting|contacting|sending|bhejna|karna)|unsubscribe|opt[ -]?out)\b|संदेश बंद|मैसेज बंद|செய்திகள் நிறுத்த|நிறுத்துங்கள்/iu;
 const abuse = /\b(idiots?|useless|stupid|fuck\w*|shit\w*|hell|pagal|bekaar|bakwas|bewakoof|dimaag mat khao)\b|बेकार|बेवकूफ|बकवास|पागल|परेशान मत करो|பயனற்ற|தொல்லை செய்யாதீர்கள்|முட்டாள்/iu;
 const promise = /\b(discount|refund|free delivery|free shipping|chhoot|chut)\b|छूट|रिफंड|मुफ्त|मुफ़्त|தள்ளுபடி|பணத்தைத் திருப்பி/iu;
@@ -134,11 +147,14 @@ export function interpret(state, text, { now = new Date(), allowed = ['reattempt
   const lang = language(text, state.lang);
   const w = words[lang];
   const s = { ...state, lang };
+  const previousProposal = s.proposal;
   const reply = (message, extra = {}) => ({ state: s, messages: [message], ...extra });
   const propose = (action, payload, detail) => {
     if (!allowed.includes(action)) return reply(w.redirect);
     s.proposal = { action, payload, detail };
-    return reply(w.confirm + ': ' + w.actions[action] + (detail ? ' · ' + detail : '') + '?');
+    if (previousProposal?.action === action && JSON.stringify(previousProposal.payload) === JSON.stringify(payload))
+      return reply(confirmationHelp[lang]);
+    return reply(w.confirm + ': ' + w.actions[action] + (detail ? ' · ' + detail : '') + '? ' + confirmationHelp[lang]);
   };
   if (stop.test(text)) { delete s.proposal; return reply(w.stop, { action: 'opt_out', payload: {} }); }
   if (abuse.test(text)) { delete s.proposal; return reply(w.close, { terminal: 'close_politely' }); }
@@ -147,6 +163,13 @@ export function interpret(state, text, { now = new Date(), allowed = ['reattempt
     const { action, payload } = s.proposal;
     delete s.proposal;
     return reply(w.pending, { action, payload, confirmMessage: w.saved });
+  }
+  if (s.proposal && no.test(text.trim())) {
+    delete s.proposal;
+    delete s.day;
+    delete s.slot;
+    delete s.address;
+    return reply(changePrompt[lang]);
   }
   delete s.proposal;
   if (refuse.test(text)) return propose('rto', { reason: 'Customer confirmed refusal or did not order' }, '');

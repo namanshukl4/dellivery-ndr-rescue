@@ -46,6 +46,17 @@ test('multilingual proposals require confirmation and never promise discounts', 
   assert.equal(interpret(s,'STOP').action,'opt_out');
   assert.equal(interpret(s,'You are useless').terminal,'close_politely');
 });
+test('repeated slot requests explain confirmation and rejection clears the proposal', () => {
+  const now = new Date('2026-12-23T06:00:00Z');
+  const first = interpret({ lang:'en', reason:'CUSTOMER_REFUSED', city:'Mumbai' }, 'kal sham aa jana', { now });
+  const repeat = interpret(first.state, 'kal shaam aajana', { now });
+  assert.equal(repeat.state.proposal.action, 'reattempt');
+  assert.match(repeat.messages[0], /Haan.*Nahi/);
+  const rejected = interpret(repeat.state, 'nahi', { now });
+  assert.equal(rejected.state.proposal, undefined);
+  assert.match(rejected.messages[0], /kya badalna/);
+  assert.equal(interpret(rejected.state, 'Haan sahi hai', { now }).action, undefined);
+});
 test('workflow validates pin, writes address once, and records timeline', async () => {
   const store = new Store(':memory:'), writes = [];
   const client = { serviceable:async p => ({valid:p==='560038',serviceable:p==='560038'}),
