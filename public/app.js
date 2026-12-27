@@ -47,6 +47,24 @@ function metrics(m) {
   $('outcomeMix').textContent = 'TMS-confirmed outcomes · ' + o.reattempt + ' re-attempts · ' +
     o.address_update + ' address updates · ' + o.prepaid + ' prepaid requests · ' + o.rto + ' returns';
 }
+async function pilotProfile() {
+  try {
+    const res = await fetch('/api/pilot-profile');
+    if (!res.ok) return;
+    const p = await res.json();
+    $('pilotCount').textContent = '· ' + p.ndrEvents.toLocaleString('en-IN') + ' NDRs · ' + p.sampleConversations + ' samples';
+    const names = { en:'English', hi:'Hindi', hinglish:'Hinglish', ta:'Tamil' };
+    const bars = (counts, total, label) => Object.entries(counts).sort((a,b)=>b[1]-a[1]).map(([key,n]) => {
+      const row = el('div',undefined,'pilot-bar');
+      const meter = document.createElement('meter'); meter.min=0; meter.max=total; meter.value=n;
+      meter.setAttribute('aria-label',label(key));
+      row.append(el('span',label(key)),meter,el('strong',n.toLocaleString('en-IN')));
+      return row;
+    });
+    $('reasonMix').replaceChildren(...bars(p.reasons,p.ndrEvents,label));
+    $('sampleLanguageMix').replaceChildren(...bars(p.languages,p.sampleConversations,k=>names[k] || k));
+  } catch { /* The live desk remains usable if the profile is unavailable. */ }
+}
 async function queue() {
   const params = new URLSearchParams({ page, q:$('search').value, status:$('status').value, brand:$('brand').value });
   const result = await api('conversations?' + params);
@@ -130,4 +148,4 @@ $('actionForm').onsubmit = async e => {
   try { await api('conversations/' + selected + '/action',{action,payload}); await refresh(); }
   catch(err) { $('error').textContent=err.message; }
 };
-void refresh(); setInterval(refresh, 10000);
+void pilotProfile(); void refresh(); setInterval(refresh, 10000);

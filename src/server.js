@@ -58,6 +58,8 @@ export function createApp({ store = new Store(process.env.DB_PATH || 'data/rescu
       if (method === 'GET' && /^\/chat\/[a-f0-9-]{36}$/.test(path))
         return send(res, 200, readFileSync(new URL('chat.html', root)), 'text/html');
       if (method === 'GET' && path === '/health') return send(res, 200, { ok: true });
+      if (method === 'GET' && path === '/api/pilot-profile')
+        return send(res, 200, JSON.parse(readFileSync(new URL('pilot-profile.json', root),'utf8')));
       if (path.startsWith('/api/eval/')) {
         if (!evalEnabled) return send(res, 404, { error: 'Not found' });
         if (method === 'POST' && path === '/api/eval/conversations') {

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { Store } from '../src/store.js';
 import { Workflow } from '../src/workflow.js';
 import { calculateMetrics } from '../src/metrics.js';
+import { readFileSync } from 'node:fs';
 
 test('impact metrics distinguish confirmed actions from actual freight savings', () => {
   const store = new Store(':memory:');
@@ -23,4 +24,10 @@ test('impact metrics distinguish confirmed actions from actual freight savings',
     assert.equal(m.insights.potentialFreightMin,150); assert.equal(m.insights.potentialFreightMax,200);
     assert.equal(m.insights.outcomes.rto,1);
   } finally { store.close(); }
+});
+test('published pilot profile contains consistent aggregate counts', () => {
+  const p = JSON.parse(readFileSync(new URL('../public/pilot-profile.json',import.meta.url),'utf8'));
+  const sum = counts => Object.values(counts).reduce((a,b)=>a+b,0);
+  assert.equal(sum(p.reasons),p.ndrEvents);
+  assert.equal(sum(p.languages),p.sampleConversations);
 });

@@ -1,0 +1,18 @@
+{
+  "source": "Dellivery pilot pack v1.1",
+  "ndrEvents": 2000,
+  "sampleConversations": 300,
+  "reasons": {
+    "CUSTOMER_NOT_REACHABLE": 757,
+    "COD_NOT_READY": 245,
+    "CUSTOMER_REFUSED": 266,
+    "FUTURE_DELIVERY_REQUESTED": 270,
+    "ADDRESS_ISSUE": 462
+  },
+  "languages": {
+    "en": 94,
+    "hinglish": 88,
+    "hi": 69,
+    "ta": 49
+  }
+}
